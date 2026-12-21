@@ -114,11 +114,58 @@ def type_achat(titre):
     return next((n for n, r in TYPES if re.search(r, t)), "Généraliste")
 
 
+SAL_TITRE = re.compile(r"\s*-?\s*€\s?([\d.]+)(?:,\d+)?(?:\s*-\s*€\s?([\d.]+)(?:,\d+)?)?\s*par\s+(heure|mois|an|jour)\b.*$", re.I)
+INTERIM = re.compile(r"adecco|manpower|randstad|\bcrit\b|iziwork|synergie|proman\b|interaction|start people|camo emploi|temporis|\bactual\b|supplay|partnaire|triangle|interim|actief|tempo team|ranstad|expertis")
+
+
 def propre(titre):
-    t = re.sub(r"\s*[-–(]*\s*\b[HF]\s*/\s*[HF](\s*/\s*[XN])?\b\s*\)?", "", str(titre)).strip(" -–")
-    return re.sub(r"\s+", " ", t)
+    t = SAL_TITRE.sub("", str(titre))
+    t = re.sub(r"\s*[-–(]*\s*\b[HFM]\s*/\s*[HFM](\s*/\s*[XND])?\b\s*\)?", " ", t)
+    t = re.sub(r"\s*\(?\b(cdi|cdd)\b\)?\s*$", "", t.strip(), flags=re.I)
+    t = re.sub(r"^\s*(cdi|cdd)\s*[-–:]\s*", "", t, flags=re.I)
+    return re.sub(r"\s+", " ", t).strip(" -–/")
+
+
+def _n(x):
+    return f"{int(re.sub(r'[^0-9]', '', x)):,}".replace(",", " ")
+
+
+def salaire(brut, titre=""):
+    """Un seul format d'affichage ; ce qui n'est pas chiffré est laissé vide."""
+    b = re.sub(r"\s+", " ", str(brut or "")).strip()
+    if m := re.match(r"(annuel|mensuel|horaire) de (\d+)(?:[.,]\d+)? ?euros?(?: à (\d+)(?:[.,]\d+)? ?euros?)?", b, re.I):
+        u = {"a": "/an", "m": "/mois", "h": "/heure"}[m[1][0].lower()]
+        return _n(m[2]) + (f" à {_n(m[3])}" if m[3] and m[3] != m[2] else "") + " €" + u
+    if m := re.match(r"(a partir de |à partir de )?(\d+)(?: - (\d+))? k€", b, re.I):
+        return ("À partir de " if m[1] else "") + _n(m[2] + "000") + (f" à {_n(m[3] + '000')}" if m[3] and m[3] != m[2] else "") + " €/an"
+    if b:
+        return b if re.search(r"\d", b) and len(b) < 45 else ""
+    if m := SAL_TITRE.search(str(titre)):
+        return _n(m[1]) + (f" à {_n(m[2])}" if m[2] and m[2] != m[1] else "") + " €/" + m[3].lower()
+    return ""
+
+
+def contrat_final(c, titre, entreprise):
+    """Le titre tranche quand il dit CDI ou CDD ; un « CDD » d'agence d'intérim est une mission d'intérim."""
+    m = re.search(r"\b(cdi|cdd)\b", norm(titre))
+    if m:
+        return m[1].upper()
+    if c in ("CDD", "Freelance", "Non précisé") and INTERIM.search(norm(entreprise)):
+        return None
+    return c
+
+
+VIDE = {"a", "au", "aux", "d", "de", "des", "du", "en", "et", "l", "la", "le", "les", "ou", "e", "se", "h", "f", "cdi", "cdd", "paris", "lille", "poste"}
 
 
 def cle(o):
-    e = re.sub(r"\b(france|group|groupe|sarl|sas|sa)\b", "", norm(o["entreprise"])).strip()
-    return " ".join(sorted(set(norm(propre(o["titre"])).split()))), e, norm(re.sub(r"\d+\w*", "", o["ville"]))
+    e = re.sub(r"\b(france|group|groupe|sarl|sas|sasu|sa|recrutement|consulting)\b", "", norm(o["entreprise"]))
+    e = re.sub(r"\s+", " ", e).strip()
+    mots = set()
+    for m in norm(propre(o["titre"])).split():
+        m = {"acheteuse": "acheteur", "industrielle": "industriel", "confirmee": "confirme"}.get(m, m)
+        m = m[:-1] if len(m) > 4 and m.endswith("s") else m
+        if m not in VIDE and not m.isdigit() and m not in e.split():
+            mots.add(m)
+    v = re.sub(r"\b(arrondissement|cedex)\b|\d+\w*", "", norm(o["ville"])).strip()
+    return mots, e, v

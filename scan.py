@@ -4,7 +4,7 @@ from concurrent.futures import ThreadPoolExecutor
 from datetime import date, datetime, timedelta
 from pathlib import Path
 
-from filtre import CFG, cle, contrat, metier_ok, norm, propre, type_achat, zone
+from filtre import CFG, cle, contrat, contrat_final, metier_ok, norm, propre, salaire, type_achat, zone
 from sources import PARIS, SOURCES, aujourdhui
 
 ICI = Path(__file__).parent
@@ -21,29 +21,45 @@ def convertir(b, jour):
         return None
     c = contrat(b["contrat"])
     z = zone(b["ville"], b.get("pos"), b.get("pays", "FR"))
-    if z is None and b.get("dep") in ("59", "62") and not re.search(r"dunkerque|boulogne|maubeuge|calais|montreuil|avesn", e_norm(b)):
+    if z is None and b.get("dep") in ("59", "62") and not re.search(r"boulogne|maubeuge|calais|montreuil|avesn", e_norm(b)):
         z = ("Lille", "Lille", None) if b["dep"] == "59" else ("Arras", "Arras", None)
     pub = b["publiee"] or jour
+    c = c and contrat_final(c, b["titre"], b["entreprise"])
     if c is None or z is None or (jour - pub).days > CFG["age_max_jours"]:
         return None
     e = norm(b["entreprise"])
     conseil = c == "Freelance" or "consultant" in norm(b["titre"]) or any(re.search(rf"\b{x}\b", e) for x in CFG["cabinets_conseil"])
     note = b["note"] or ("À la limite de l'heure de route" if z[2] == 60 else "")
-    return dict(id=b["id"], titre=propre(b["titre"]), entreprise=b["entreprise"] or "Entreprise non précisée", ville=re.sub(r"\s*-\s*\d{2,3}$", "", b["ville"]),
+    return revoir(dict(id=b["id"], titre=b["titre"], entreprise=b["entreprise"] or "Entreprise non précisée", ville=re.sub(r"\s*-\s*\d{2,3}$", "", b["ville"]),
                 zone=z[0], depuis=z[1], minutes=z[2], contrat=c, type=type_achat(b["titre"]), salaire=b["salaire"],
-                publiee=pub.isoformat(), vue=jour.isoformat(), conseil=conseil, note=note, url=b["url"])
+                publiee=pub.isoformat(), vue=jour.isoformat(), conseil=conseil, note=note, url=b["url"]))
 
 
 def jumelle(o, liste):
     """Même offre vue ailleurs : même entreprise et titre très proche dans la même ville."""
-    t, e, v = (set(x.split()) if n == 0 else x for n, x in enumerate(cle(o)))
+    t, e, v = cle(o)
+    if not t or not e or re.search("non precisee|confidentielle", e):
+        return None
     for i, x in liste.items():
         t2, e2, v2 = cle(x)
-        if e and e2 and "non precisee" not in e and "confidentielle" not in e and (e == e2 or min(len(e), len(e2)) > 3 and (e in e2 or e2 in e)) and (v == v2 or not v or not v2):
-            t2 = set(t2.split())
-            if t and t2 and len(t & t2) / len(t | t2) >= .6:
-                return i
+        meme = e2 and (e == e2 or min(len(e), len(e2)) > 3 and (e in e2 or e2 in e))
+        if meme and (v == v2 or not v or not v2) and t2 and ("non" in t) == ("non" in t2) and len(t & t2) / len(t | t2) >= .6:
+            return i
     return None
+
+
+def revoir(o):
+    """Repasse les règles actuelles sur une offre déjà en liste (les règles s'améliorent, la liste suit)."""
+    if o.get("par") and not metier_ok(o["titre"]):
+        return None
+    c = contrat_final(o["contrat"], o["titre"], o["entreprise"]) if o.get("par") in ("jj", "mj") else o["contrat"]
+    if c is None:
+        return None
+    ent = o["entreprise"]
+    if re.search(r"non disponible|^jobposting$", norm(ent)):
+        ent = "Entreprise non précisée"
+    return {**o, "contrat": c, "entreprise": ent, "salaire": salaire(o["salaire"], o["titre"]), "titre": propre(o["titre"]),
+            "ville": re.sub(r"\s*arrondissement", "", o["ville"], flags=re.I)}
 
 
 # jours sans revoir l'offre avant de la considérer fermée ; Jobijoba et Meteojob ne montrent que leurs premières pages
@@ -54,10 +70,18 @@ def fusionner(anciennes, trouvees, jour, muettes=()):
     """Garde les anciennes, ajoute les nouvelles, retire les fermées et les trop vieilles.
 
     muettes : préfixes des sources en panne aujourd'hui, dont les offres ne sont pas pénalisées."""
-    liste, nouvelles = {o["id"]: dict(o) for o in anciennes}, 0
+    liste, nouvelles = {}, 0
+    for o in sorted(anciennes, key=lambda o: o["vue"]):
+        if (o := revoir(o)) and not jumelle(o, liste):
+            liste[o["id"]] = o
     for o in trouvees:
+        if o["id"] in liste:  # même fiche : on rafraîchit ses informations
+            liste[o["id"]] = {**o, "vue": liste[o["id"]]["vue"]}
         i = o["id"] if o["id"] in liste else jumelle(o, liste)
         if i:
+            if liste[i]["minutes"] is None and o["minutes"] is not None:  # l'autre annonce donne l'adresse
+                liste[i].update({k: o[k] for k in ("ville", "zone", "depuis", "minutes")})
+            liste[i]["salaire"] = liste[i]["salaire"] or o["salaire"]
             liste[i]["revue"], liste[i]["par"] = jour.isoformat(), o["id"].split("-")[0]
         else:
             liste[o["id"]] = {**o, "revue": jour.isoformat(), "par": o["id"].split("-")[0]}

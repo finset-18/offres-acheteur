@@ -158,7 +158,7 @@ def completer(offres, etat, lire, maxi=80):
         if o["id"] not in connues and maxi > 0:
             maxi -= 1
             try:
-                plus = {k: v for k, v in (lire(o) or {}).items() if v}
+                plus = {k: v for k, v in (lire(o) or {}).items() if v and "non disponible" not in str(v)}
             except Bloque:
                 maxi, plus = 0, None
             except (HTTPError, URLError, ValueError, TimeoutError, OSError):
@@ -204,7 +204,7 @@ def fiche_france_travail(o):
     s = s if isinstance(s, str) else ""
     e = (d.get("etablissement") or {}).get("libelleEnseigne")
     return dict(entreprise=e if isinstance(e, str) else "", publiee=jour(d.get("datePublication") or d.get("dateCreation")),
-                salaire=re.sub(r"(\d)\.0+\b", r"\1", re.sub(r"\s+", " ", s)) if len(s) < 70 and re.search(r"\d", s) else "")
+                salaire=re.sub(r"(\d)\.0+\b", r"\1", re.sub(r"\s+", " ", s)) if re.search(r"\d", s) else "")
 
 
 def france_travail(etat):
@@ -287,7 +287,8 @@ def lire_territorial(html, ref=None):
     res = []
     for i, url, titre, tx in cartes(html, ET_, "https://www.emploi-territorial.fr"):
         n = [norm(t) for t in tx]
-        dep = next((DEPS[d] for t in n for d in DEPS if t == d or t.endswith(" " + d) and len(t) < 90), "")
+        m = next((m for t in n if len(t) < 90 and t != norm(titre) and (m := re.search(r"\b(%s)( \d\d)?$" % "|".join(DEPS), t))), None)
+        dep = DEPS[m[1]] if m else ""
         ent = next((t for t in tx if re.match(r"(mairie|ville|commune|departement|region|communaute|metropole|centre|syndicat|sdis|office|ccas|agglo)", norm(t))), "")
         ent = re.sub(r"\s*\([^)]*\)$", "", ent)
         ville = re.sub(r"^(mairie|ville|commune|centre hospitalier|communaute \w+( d agglomeration)?|syndicat \w+)\s+(de |d |du |des )?(la |le |l )?", "", norm(ent))
