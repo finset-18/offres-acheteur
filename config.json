@@ -1,5 +1,5 @@
 {
-  "mots_cles": ["acheteur", "buyer", "consultant achats", "responsable achats", "category manager achats"],
+  "budget_entreprises_s": 480,
   "trajet_max_minutes": 60,
   "age_max_jours": 45,
   "departements": ["59", "62", "80", "02", "75", "93"],

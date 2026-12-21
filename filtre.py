@@ -22,7 +22,7 @@ for nom, pays, lat, lon, alt in json.loads((ICI / "communes.json").read_text()):
 METIER = re.compile(r"\b(acheteu\w*|buyers?|category manager|categorie manager|sourceur achats?|procurement|"
                     r"(responsable|consultante?|charge\w*|chef de projets?|manager|directeur|directrice|coordinat\w+|expert\w*|specialiste|pilote)\b.*\bachats?)\b")
 EXCLU = re.compile(r"\b(alternan\w*|apprenti\w*|stages?|stagiaire|assistante?s?|vendeu\w*|commercia\w*|controleu\w*|comptable|"
-                   r"immobilier\w*|top acheteurs|media buyer|vehicules? d occasion|developpeu\w*|sap)\b")
+                   r"immobilier\w*|depot vente|automobiles?|itinerant|top acheteurs|media buyer|vehicules? d occasion|developpeu\w*|sap)\b")
 
 
 def metier_ok(titre):
@@ -60,6 +60,10 @@ def route(pos):
     return hub, 0 if km < 2.5 else 5 * round((13 + 0.72 * km) / 5)
 
 
+# communes dont le nom existe aussi loin d'ici : sans département écrit, on ne tranche pas
+AMBIGUES = {"montreuil", "saint martin", "saint nicolas", "beaumont", "saint leger", "villers", "sainte marie", "neuville"}
+
+
 def zone(lieu, pos=None, pays="FR"):
     """(zone, depuis, minutes) ou None si hors secteur."""
     brut = str(lieu or "")
@@ -77,6 +81,8 @@ def zone(lieu, pos=None, pays="FR"):
             return "Paris", "Gare du Nord", CFG["banlieue_minutes"][ville]
         if dep and dep not in ("59", "62", "80", "02"):
             return None
+    if not pos and not dep and pays == "FR" and ville in AMBIGUES:
+        return None
     if not pos:
         for morceau in [ville] + [norm(re.sub(r"\d+", " ", x)) for x in re.split(r"[,–(]| - ", brut)]:
             if (morceau, pays) in COMMUNES:
@@ -88,6 +94,12 @@ def zone(lieu, pos=None, pays="FR"):
     if mn > CFG["trajet_max_minutes"]:
         return None
     return ("Belgique" if pays == "BE" else hub), hub, mn
+
+
+def proche(ville, pays):
+    """Emploi autour de Lille, Arras, Béthune ou en Belgique (Paris exclu : trop d'entreprises y recrutent)."""
+    z = zone(ville, pays=pays) if ville else None
+    return bool(z) and z[0] != "Paris"
 
 
 TYPES = [("Énergie", r"energ|electricite et gaz|\bgaz\b"), ("Transport", r"transport|freight|fret|linehaul|logisti"),
