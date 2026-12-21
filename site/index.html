@@ -49,7 +49,7 @@ li a{grid-template-columns:82px 1fr;gap:2px 14px}.t b{font-size:24px}.t b.s{font
 <footer><div class="in"><p>Les temps de trajet sont estimés, en voiture depuis Lille, Arras ou Béthune, en métro ou RER depuis la Gare du Nord. Vérifie avec l'adresse exacte du poste. « À vérifier » veut dire que l'annonce ne donne pas l'adresse.</p></div></footer>
 <script>
 {const SRC=location.hostname==="localhost"?"./":"https://raw.githubusercontent.com/finset-18/offres-acheteur/main/site/";
-const $=i=>document.getElementById(i),Z=["Toutes","Lille","Arras","Béthune","Belgique","Paris"];let O=[],maj="",z="Toutes";
+const $=i=>document.getElementById(i),NB="Nord et Belgique",Z=[NB,"Lille","Arras","Béthune","Belgique","Paris","Toutes"];let O=[],maj="",z=NB;
 // quartiers du fruit
 {const P=(r,a)=>[200+r*Math.cos(a),200+r*Math.sin(a)].map(n=>n.toFixed(1)).join(" ");let s="";
 for(let k=0;k<10;k++){const a=k*Math.PI/5,m=.27,b=.2;s+=`<path d="M${P(24,a)}L${P(150,a-m)}Q${P(172,a-m)} ${P(172,a-b)}A172 172 0 0 1 ${P(172,a+b)}Q${P(172,a+m)} ${P(150,a+m)}Z" fill="${k%2?"#ff8f1f":"#ff9a30"}" stroke="${k%2?"#ff8f1f":"#ff9a30"}" stroke-width="5" stroke-linejoin="round"/>`;
@@ -59,8 +59,8 @@ const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=nu
 const D=s=>{const[y,m,d]=s.slice(0,10).split("-").map(Number);return new Date(y,m-1,d)};
 const fd=s=>{const n=Math.round((new Date().setHours(0,0,0,0)-D(s))/864e5);return n<=0?"aujourd'hui":n==1?"hier":"le "+D(s).toLocaleDateString("fr-FR",{day:"numeric",month:"long"})};
 const N=s=>s.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
-const neuve=o=>o.vue>"2026-12-21"&&(D(maj)-D(o.vue))/864e5<2;
-const ok=(o,k)=>(k=="Toutes"||o.zone==k)&&(!$("c").value||($("c").value=="conseil"?o.conseil:o.contrat==$("c").value))&&(!$("t").value||o.type==$("t").value)&&N([o.titre,o.entreprise,o.ville,o.type].join(" ")).includes(N($("q1").value.trim()));
+const neuve=o=>o.vue>"2026-12-22"&&(D(maj)-D(o.vue))/864e5<2;
+const ok=(o,k)=>(k=="Toutes"||o.zone==k||k==NB&&o.zone!="Paris")&&(!$("c").value||($("c").value=="conseil"?o.conseil:o.contrat==$("c").value))&&(!$("t").value||o.type==$("t").value)&&N([o.titre,o.entreprise,o.ville,o.type].join(" ")).includes(N($("q1").value.trim()));
 const ligne=o=>{const li=el("li"),a=el("a");if(/^https:\/\//.test(o.url))a.href=o.url;a.target="_blank";a.rel="noopener";
  const t=el("div","t");t.append(el("b",o.minutes?"":"s",o.minutes==null?"À vérifier":o.minutes===0?"Sur place":o.minutes+" min"),o.minutes===0?"à "+o.depuis:(o.depuis=="Gare du Nord"?"de la ":"de ")+o.depuis);
  const c=el("div");c.append(el("h3","",o.titre),el("p","",o.entreprise+", "+o.ville));if(o.salaire)c.append(el("p","sal",o.salaire));
@@ -69,7 +69,7 @@ const ligne=o=>{const li=el("li"),a=el("a");if(/^https:\/\//.test(o.url))a.href=
 function draw(){
  for(const n of Z){let b=$("zones").querySelector(`[data-z="${n}"]`);if(!b){b=el("button");b.type="button";b.dataset.z=n;b.onclick=()=>{z=n;draw()};$("zones").append(b)}b.textContent=n+" "+O.filter(o=>ok(o,n)).length;b.setAttribute("aria-pressed",n==z)}
  const r=O.filter(o=>ok(o,z)).sort((a,b)=>a.publiee<b.publiee?1:a.publiee>b.publiee?-1:0),n=r.filter(neuve),v=r.filter(o=>!neuve(o));
- $("sn").hidden=!n.length;$("neuves").replaceChildren(...n.map(ligne));$("sl").hidden=!v.length;$("tl").textContent=n.length?"Déjà repérées":"Toutes les offres";$("liste").replaceChildren(...v.map(ligne));
+ $("sn").hidden=!n.length;$("neuves").replaceChildren(...n.map(ligne));$("sl").hidden=!v.length;$("tl").textContent=n.length?"Déjà repérées":"Offres en cours";$("liste").replaceChildren(...v.map(ligne));
  $("vide").hidden=!!r.length;$("vide").textContent=O.length?"Rien avec ces filtres. Essaie une autre zone.":"La liste n'a pas pu se charger. Recharge la page dans une minute.";
 }
 async function charge(){try{const g=async f=>{const r=await fetch(SRC+f+"?t="+Math.floor(Date.now()/6e4),{cache:"no-store"});if(!r.ok)throw 0;return r.json()};
