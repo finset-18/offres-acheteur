@@ -1,14 +1,7 @@
 {
   "mots_cles": ["acheteur", "buyer", "consultant achats", "responsable achats", "category manager achats"],
   "trajet_max_minutes": 60,
-  "age_max_jours": 60,
-  "hellowork_pages": [
-    "metier_acheteur-ville_lille-59000", "metier_acheteur-departement_nord-59",
-    "metier_acheteur-departement_pas-de-calais-62", "metier_acheteur-ville_paris-75000",
-    "metier_acheteur-ville_saint-denis-93200", "domaine_achat-ville_lille-59000",
-    "domaine_achat-ville_arras-62000", "domaine_achat-ville_bethune-62400",
-    "metier_consultant-achat"
-  ],
+  "age_max_jours": 45,
   "departements": ["59", "62", "80", "02", "75", "93"],
   "paris_minutes": {"1": 10, "2": 10, "3": 10, "4": 10, "5": 15, "6": 15, "7": 20, "8": 15, "9": 10, "10": 5,
     "11": 15, "12": 20, "13": 20, "14": 15, "17": 20, "18": 10, "19": 15, "20": 20},

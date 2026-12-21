@@ -4,7 +4,7 @@ from datetime import date, datetime
 from pathlib import Path
 
 from filtre import CFG, cle, contrat, metier_ok, norm, propre, type_achat, zone
-from sources import PARIS, SOURCES, aujourdhui, encore_ouverte
+from sources import PARIS, SOURCES, aujourdhui
 
 SITE = Path(__file__).parent / "site"
 
@@ -26,8 +26,8 @@ def convertir(b, jour):
                 publiee=pub.isoformat(), vue=jour.isoformat(), conseil=conseil, note=note, url=b["url"])
 
 
-def fusionner(anciennes, trouvees, jour, ouverte=encore_ouverte, max_verif=12):
-    """Garde les anciennes, ajoute les nouvelles, retire les fermées et les trop vieilles."""
+def fusionner(anciennes, trouvees, jour):
+    """Garde les anciennes, ajoute les nouvelles, retire celles qui ont disparu ou sont trop vieilles."""
     liste = {o["id"]: dict(o) for o in anciennes}
     cles = {cle(o): i for i, o in liste.items()}
     nouvelles = 0
@@ -39,26 +39,15 @@ def fusionner(anciennes, trouvees, jour, ouverte=encore_ouverte, max_verif=12):
             liste[o["id"]] = {**o, "revue": jour.isoformat()}
             cles[cle(o)] = o["id"]
             nouvelles += 1
-    a_voir = sorted((o for o in liste.values() if "hellowork.com" in o["url"] and o.get("revue", o["vue"]) < jour.isoformat()
-                     and o.get("verif", "") < jour.isoformat()), key=lambda o: o.get("verif", ""))
-    for o in a_voir[:max_verif]:
-        try:
-            if not ouverte(o["url"]):
-                del liste[o["id"]]
-                continue
-        except Exception as e:  # réseau : on garde l'offre
-            print("vérification impossible :", e)
-            break
-        o["verif"] = jour.isoformat()
     garde = [o for o in liste.values() if (jour - date.fromisoformat(o["publiee"])).days <= CFG["age_max_jours"]
-             # sources sans page à vérifier : retirée après 7 jours sans la revoir
-             and not (re.match(r"(apec|ft|adz)-", o["id"]) and (jour - date.fromisoformat(o.get("revue", o["vue"]))).days > 7)]
+             # plus renvoyée par la source depuis 3 jours : l'annonce est fermée
+             and not (re.match(r"(ft|adz)-", o["id"]) and (jour - date.fromisoformat(o.get("revue", o["vue"]))).days > 3)]
     garde.sort(key=lambda o: (o["publiee"], o["id"]), reverse=True)
     return garde, nouvelles
 
 
 def main():
-    jour, brutes, bilan, ok = aujourdhui(), [], [], 0
+    jour, brutes, bilan, ok, echecs = aujourdhui(), [], [], 0, 0
     for nom, lire in SOURCES.items():
         try:
             r = lire()
@@ -69,6 +58,7 @@ def main():
             brutes += r
             bilan.append(f"{nom} : {len(r)} annonces lues")
         except Exception as e:
+            echecs += 1
             bilan.append(f"{nom} : ÉCHEC, {type(e).__name__} {e}")
     trouvees = [o for b in brutes if (o := convertir(b, jour))]
     f = SITE / "offres.json"
@@ -80,7 +70,7 @@ def main():
     print("\n".join(bilan))
     if s := os.getenv("GITHUB_STEP_SUMMARY"):
         Path(s).write_text("\n".join("- " + b for b in bilan))
-    if not ok:
+    if not ok and echecs:
         sys.exit("Aucune source n'a répondu : la liste n'a pas été touchée.")
 
 

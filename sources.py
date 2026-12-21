@@ -1,19 +1,14 @@
-"""Lecture des sites d'emploi. Chaque source renvoie des annonces brutes.
+"""Lecture des sources officielles. Chaque source renvoie des annonces brutes.
 
-Lecture HelloWork et APEC reprise et adaptée de Job-Finder (Opaland, licence MIT,
-voir licences/). HelloWork : seulement les pages publiques sans « ? », les seules
-que son robots.txt laisse aux robots.
+Appels France Travail et Adzuna adaptés de Job-Finder (Opaland, licence MIT, voir licences/).
 """
 import json, os, re, time
-from datetime import date, datetime, timedelta
-from urllib.error import HTTPError
+from datetime import datetime
 from urllib.parse import urlencode
 from urllib.request import Request, urlopen
 from zoneinfo import ZoneInfo
 
-from bs4 import BeautifulSoup
-
-from filtre import CFG, norm
+from filtre import CFG
 
 PARIS = ZoneInfo("Europe/Paris")
 UA = "offres-acheteur/1.0 (veille emploi personnelle ; +https://github.com/%s)" % os.getenv("GITHUB_REPOSITORY", "")
@@ -26,8 +21,6 @@ def aujourdhui():
 def appel(url, corps=None, entetes=None, pause=1.5):
     time.sleep(pause)
     h = {"User-Agent": UA, "Accept-Language": "fr-FR,fr;q=0.9", **(entetes or {})}
-    if isinstance(corps, dict):
-        corps, h["Content-Type"] = json.dumps(corps).encode(), "application/json"
     with urlopen(Request(url, data=corps, headers=h), timeout=30) as r:
         return r.read().decode("utf-8", "replace")
 
@@ -38,102 +31,6 @@ def jour(iso):
         return (d.astimezone(PARIS) if d.tzinfo else d).date()
     except ValueError:
         return None
-
-
-# ---------- HelloWork ----------
-OFFRE = re.compile(r"/fr-fr/emplois/(\d+)\.html")
-AGE = re.compile(r"(?:il y a|plus de|moins de|moins d)\s+(?:(\d+)|une?)\s*(minute|heure|jour|semaine|mois)")
-UNITE = {"minute": 0, "heure": 0, "jour": 1, "semaine": 7, "mois": 30}
-
-
-def _carte(lien):
-    noeud = lien
-    for _ in range(14):
-        p = noeud.parent
-        if p is None or p.name in ("body", "html"):
-            break
-        if len({m.group(1) for a in p.find_all("a", href=OFFRE) if (m := OFFRE.search(a["href"]))}) > 1:
-            break
-        noeud = p
-    return noeud
-
-
-def lire_hellowork(html, ref=None):
-    ref, vus = ref or aujourdhui(), {}
-    for a in BeautifulSoup(html, "html.parser").find_all("a", href=OFFRE):
-        i = OFFRE.search(a["href"]).group(1)
-        m = re.match(r"voir\s+(?:l['’])?offre\s+de\s+(.+)", a.get("aria-label") or "", re.I | re.S)
-        if i in vus or not m or ", chez " not in m.group(1):
-            continue
-        gauche, droite = m.group(1).split(", chez ", 1)
-        if " à " not in gauche:
-            continue
-        titre, lieu = gauche.rsplit(" à ", 1)
-        morceaux = re.split(r", pour une? ", droite, maxsplit=1)
-        seg = [s.strip() for s in morceaux[1].split(",")] if len(morceaux) > 1 else [""]
-        textes = [t.strip() for t in _carte(a).stripped_strings]
-        pub = None
-        for t in map(norm, textes):
-            if g := AGE.search(t):
-                pub = ref - timedelta(days=int(g.group(1) or 1) * UNITE[g.group(2)])
-                break
-            if t in ("hier", "aujourd hui"):
-                pub = ref - timedelta(days=t == "hier")
-                break
-        sal = re.sub(r"\s+", " ", next((t for t in textes if "€" in t), ""))
-        tele = next((s for s in seg if "télétravail" in s.lower()), "")
-        vus[i] = dict(id=i, titre=titre.strip(), entreprise=morceaux[0].strip(), ville=lieu.strip(), contrat=seg[0],
-                      salaire=sal, publiee=pub, note=tele, url=f"https://www.hellowork.com/fr-fr/emplois/{i}.html")
-    return list(vus.values())
-
-
-def hellowork():
-    res, erreurs = [], []
-    for p in CFG["hellowork_pages"]:
-        try:
-            res += lire_hellowork(appel(f"https://www.hellowork.com/fr-fr/emploi/{p}.html"))
-        except HTTPError as e:
-            erreurs.append(f"{p} : HTTP {e.code}")
-            if e.code in (403, 429):  # le site refuse : on n'insiste pas
-                break
-    if not res:
-        raise RuntimeError("; ".join(erreurs) or "aucune annonce lue, la page a peut-être changé")
-    return res
-
-
-def encore_ouverte(url):
-    """False seulement si la fiche HelloWork dit clairement qu'elle est fermée."""
-    try:
-        return not re.search(r"offre n.est plus disponible", appel(url)[:400000], re.I)
-    except HTTPError as e:
-        return e.code not in (404, 410)
-
-
-# ---------- APEC ----------
-CONTRATS_APEC = {"101888": "CDI", "101887": "CDD", "597137": "Alternance", "597139": "Alternance"}
-
-
-def lire_apec(d):
-    res = []
-    for o in d.get("resultats") or []:
-        n, t = str(o.get("numeroOffre") or "").strip(), str(o.get("intitule") or "").strip()
-        if n and t:
-            res.append(dict(id="apec-" + n, titre=t, entreprise=str(o.get("nomCommercial") or "").strip() or "Entreprise confidentielle",
-                            ville=str(o.get("lieuTexte") or ""), contrat=CONTRATS_APEC.get(str(o.get("typeContrat")), ""),
-                            salaire="" if "négocier" in str(o.get("salaireTexte")) else str(o.get("salaireTexte") or ""),
-                            publiee=jour(o.get("datePublication")), note="",
-                            url=f"https://www.apec.fr/candidat/recherche-emploi.html/emploi/detail-offre/{n}"))
-    return res
-
-
-def apec():
-    res = []
-    for mot in CFG["mots_cles"]:
-        for lieux in (["59", "62"], ["80", "02"], ["75", "93"]):
-            res += lire_apec(json.loads(appel("https://www.apec.fr/cms/webservices/rechercheOffre", {
-                "activeFiltre": True, "motsCles": mot, "lieux": lieux, "pagination": {"range": 100, "startIndex": 0},
-                "sorts": [{"type": "DATE", "direction": "DESCENDING"}]})))
-    return res
 
 
 # ---------- France Travail (API officielle, clé gratuite) ----------
@@ -196,4 +93,4 @@ def adzuna():
     return res
 
 
-SOURCES = {"HelloWork": hellowork, "APEC": apec, "France Travail": france_travail, "Adzuna": adzuna}
+SOURCES = {"France Travail": france_travail, "Adzuna": adzuna}
