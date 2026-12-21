@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><title>Les offres de Clémentine</title>
+<meta name="robots" content="noindex"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#ff7a00">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='18' r='13' fill='%23ff7a00'/%3E%3Cpath d='M16 6c1-5 7-6 11-4-1 4-6 6-11 4z' fill='%231d6b3c'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Gabarito:wght@500;700;800&family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--o:#ff7a00;--pulp:#ffb152;--ink:#331300;--leaf:#1d6b3c;--mid:#6b4a36;--line:#f0d9c6}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:#fff;color:var(--ink);font:16px/1.45 Figtree,system-ui,sans-serif;overflow-x:clip}
+.in{max-width:1080px;margin:auto;padding-inline:max(18px,4vw)}
+:focus-visible{outline:3px solid var(--leaf);outline-offset:2px}
+header{background:var(--o);position:relative;overflow:hidden}
+header .in{min-height:clamp(250px,36vw,370px);display:flex;flex-direction:column;justify-content:flex-end;padding-block:36px 30px;position:relative}
+#fruit{position:absolute;width:clamp(290px,46vw,540px);right:clamp(-150px,-7vw,-40px);top:clamp(-110px,-7vw,-60px)}
+h1{font:800 clamp(46px,9vw,92px)/.94 Gabarito,sans-serif;letter-spacing:-.025em;margin:0 0 14px;position:relative}
+#maj{margin:0;font-size:18px;font-weight:600;position:relative;max-width:22em}
+nav{position:sticky;top:0;background:#fff;z-index:2;border-bottom:1.5px solid var(--line)}
+#zones{display:flex;gap:8px;overflow-x:auto;padding-block:12px;scrollbar-width:none}
+#zones button{flex:none;font:600 16px Figtree,sans-serif;min-height:44px;padding:0 16px;border:1.5px solid var(--ink);border-radius:22px;background:#fff;color:var(--ink);cursor:pointer}
+#zones button[aria-pressed=true]{background:var(--ink);color:#fff}
+.f{display:grid;grid-template-columns:2fr 1fr 1fr;gap:12px;padding-block:18px 4px}
+.f label{font-size:14px;font-weight:700}
+.f input,.f select{display:block;width:100%;height:48px;margin-top:4px;padding:0 14px;font:16px Figtree,sans-serif;color:var(--ink);background:#fff;border:1.5px solid var(--ink);border-radius:12px}
+h2{font:700 27px/1.1 Gabarito,sans-serif;margin:30px 0 6px}
+ul{list-style:none;margin:0;padding:0}
+li a{display:grid;grid-template-columns:118px 1fr auto;gap:2px 22px;padding:20px 0;border-bottom:1.5px solid var(--line);color:inherit;text-decoration:none}
+li a:hover h3{color:#b84a00}
+.t{font-size:14px;line-height:1.3;color:var(--mid)}.t b{display:block;font:700 28px/1.05 Gabarito,sans-serif;color:var(--ink)}.t b.s{font-size:20px}
+h3{font:700 21px/1.2 Gabarito,sans-serif;margin:0 0 3px}
+li p{margin:0}.i{color:var(--mid);font-size:15px;margin-top:3px!important}.sal{font-weight:700;color:var(--leaf);margin-top:3px!important}
+.d{text-align:right;font-size:14px;color:var(--mid);white-space:nowrap}
+#neuves li a{background:#ffe9d0;border:0;border-radius:18px;padding:20px;margin-block:10px}
+#vide{font-size:19px;padding-block:30px}
+footer{background:var(--ink);color:#fff;margin-top:56px;padding-block:28px 40px;font-size:15px}footer p{max-width:62ch;margin:0}
+@media(max-width:640px){header .in{min-height:330px;padding-bottom:24px}#fruit{width:270px;right:-62px;top:-92px}h1{font-size:54px}.f{grid-template-columns:1fr 1fr}.f label:first-child{grid-column:1/-1}
+li a{grid-template-columns:82px 1fr;gap:2px 14px}.t b{font-size:24px}.t b.s{font-size:17px}h3{font-size:19px}.d{grid-column:2;text-align:left;margin-top:3px}}
+@media(prefers-reduced-motion:no-preference){#fruit g.q{animation:r 1.1s cubic-bezier(.2,.8,.2,1);transform-origin:200px 200px}@keyframes r{from{transform:rotate(-70deg)}}}
+</style></head><body>
+<header><svg id="fruit" viewBox="0 0 400 400" aria-hidden="true"><circle cx="200" cy="200" r="196" fill="#e85d00"/><circle cx="200" cy="200" r="182" fill="#ffe3bd"/><g class="q" id="q"></g><circle cx="200" cy="200" r="13" fill="#ffe3bd"/></svg>
+<div class="in"><h1>Bonjour<br>Clémentine</h1><p id="maj" aria-live="polite">Je cherche tes offres d'acheteur</p></div></header>
+<nav><div class="in" id="zones" role="group" aria-label="Zone"></div></nav>
+<main class="in"><div class="f"><label>Recherche<input id="q1" type="search" placeholder="Entreprise, ville, métier"></label>
+<label>Contrat<select id="c"><option value="">Tous</option><option>CDI</option><option>CDD</option><option value="conseil">Consultant</option></select></label>
+<label>Achats<select id="t"><option value="">Tous</option></select></label></div>
+<section id="sn" hidden><h2>Nouvelles offres</h2><ul id="neuves"></ul></section>
+<section id="sl"><h2 id="tl"></h2><ul id="liste"></ul></section><p id="vide" hidden></p></main>
+<footer><div class="in"><p>Les temps de trajet sont estimés, en voiture depuis Lille, Arras ou Béthune, en métro ou RER depuis la Gare du Nord. Vérifie avec l'adresse exacte du poste. « À vérifier » veut dire que l'annonce ne donne pas l'adresse.</p></div></footer>
+<script>
+{const SRC=location.hostname==="localhost"?"./":"https://raw.githubusercontent.com/finset-18/offres-acheteur/main/site/";
+const $=i=>document.getElementById(i),Z=["Toutes","Lille","Arras","Béthune","Belgique","Paris"];let O=[],maj="",z="Toutes";
+// quartiers du fruit
+{const P=(r,a)=>[200+r*Math.cos(a),200+r*Math.sin(a)].map(n=>n.toFixed(1)).join(" ");let s="";
+for(let k=0;k<10;k++){const a=k*Math.PI/5,m=.27,b=.2;s+=`<path d="M${P(24,a)}L${P(150,a-m)}Q${P(172,a-m)} ${P(172,a-b)}A172 172 0 0 1 ${P(172,a+b)}Q${P(172,a+m)} ${P(150,a+m)}Z" fill="${k%2?"#ff8f1f":"#ff9a30"}" stroke="${k%2?"#ff8f1f":"#ff9a30"}" stroke-width="5" stroke-linejoin="round"/>`;
+for(const[r,d]of[[78,0],[112,-.1],[118,.12],[146,0]])s+=`<path d="M${P(r-13,a+d)}L${P(r+11,a+d)}" stroke="#ffc173" stroke-width="5" stroke-linecap="round"/>`}
+$("q").innerHTML=s}
+const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
+const D=s=>{const[y,m,d]=s.slice(0,10).split("-").map(Number);return new Date(y,m-1,d)};
+const fd=s=>{const n=Math.round((new Date().setHours(0,0,0,0)-D(s))/864e5);return n<=0?"aujourd'hui":n==1?"hier":"le "+D(s).toLocaleDateString("fr-FR",{day:"numeric",month:"long"})};
+const N=s=>s.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
+const neuve=o=>o.vue>"2026-12-21"&&(D(maj)-D(o.vue))/864e5<2;
+const ok=(o,k)=>(k=="Toutes"||o.zone==k)&&(!$("c").value||($("c").value=="conseil"?o.conseil:o.contrat==$("c").value))&&(!$("t").value||o.type==$("t").value)&&N([o.titre,o.entreprise,o.ville,o.type].join(" ")).includes(N($("q1").value.trim()));
+const ligne=o=>{const li=el("li"),a=el("a");if(/^https:\/\//.test(o.url))a.href=o.url;a.target="_blank";a.rel="noopener";
+ const t=el("div","t");t.append(el("b",o.minutes?"":"s",o.minutes==null?"À vérifier":o.minutes===0?"Sur place":o.minutes+" min"),o.minutes===0?"à "+o.depuis:(o.depuis=="Gare du Nord"?"de la ":"de ")+o.depuis);
+ const c=el("div");c.append(el("h3","",o.titre),el("p","",o.entreprise+", "+o.ville));if(o.salaire)c.append(el("p","sal",o.salaire));
+ c.append(el("p","i",[o.contrat=="Non précisé"?"Contrat non précisé":o.contrat,o.conseil?"cabinet de conseil":"",o.type.toLowerCase()].filter(Boolean).join(", ")));if(o.note)c.append(el("p","i",o.note));
+ a.append(t,c,el("div","d","Publiée "+fd(o.publiee)));li.append(a);return li};
+function draw(){
+ for(const n of Z){let b=$("zones").querySelector(`[data-z="${n}"]`);if(!b){b=el("button");b.type="button";b.dataset.z=n;b.onclick=()=>{z=n;draw()};$("zones").append(b)}b.textContent=n+" "+O.filter(o=>ok(o,n)).length;b.setAttribute("aria-pressed",n==z)}
+ const r=O.filter(o=>ok(o,z)).sort((a,b)=>a.publiee<b.publiee?1:a.publiee>b.publiee?-1:0),n=r.filter(neuve),v=r.filter(o=>!neuve(o));
+ $("sn").hidden=!n.length;$("neuves").replaceChildren(...n.map(ligne));$("sl").hidden=!v.length;$("tl").textContent=n.length?"Déjà repérées":"Toutes les offres";$("liste").replaceChildren(...v.map(ligne));
+ $("vide").hidden=!!r.length;$("vide").textContent=O.length?"Rien avec ces filtres. Essaie une autre zone.":"La liste n'a pas pu se charger. Recharge la page dans une minute.";
+}
+async function charge(){try{const g=async f=>{const r=await fetch(SRC+f+"?t="+Math.floor(Date.now()/6e4),{cache:"no-store"});if(!r.ok)throw 0;return r.json()};
+ const j=await g("maj.json");if(j.maj!==maj){O=await g("offres.json");maj=j.maj;const t=$("t"),v=t.value;t.replaceChildren(t.options[0],...[...new Set(O.map(o=>o.type))].sort().map(x=>el("option","",x)));t.value=v;if(t.selectedIndex<0)t.value="";draw()}
+ $("maj").textContent=O.length+" offres d'acheteur, mises à jour "+fd(maj)+(maj.length>10?" à "+maj.slice(11,16).replace(":"," h "):"")}catch{if(!O.length){$("maj").textContent="Offres indisponibles pour le moment";draw()}}}
+for(const i of["q1","c","t"])$(i).addEventListener("input",draw);
+charge();setInterval(charge,6e5);document.addEventListener("visibilitychange",()=>{if(!document.hidden)charge()})}
+</script></body></html>
